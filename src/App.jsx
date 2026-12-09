@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react'
 import './App.css'
+import { lazy, Suspense } from 'react'
+import { faqs } from './chatbot/siteContent.js'
+import { setAppAvailability } from './chatbot/appStatus.js'
+
+const Chatbot = lazy(() => import('./chatbot/Chatbot.jsx'))
 
 const navItems = [
   ['Home', '/'],
@@ -24,7 +29,8 @@ function DownloadLink({ className = 'button button-amber' }) {
     fetch('/downloads/harvico.apk', { method: 'HEAD' })
       .then((response) => {
         const type = response.headers.get('content-type') || ''
-        if (active && response.ok && !type.includes('text/html')) setAvailable(true)
+        const isAvailable = response.ok && !type.includes('text/html')
+        if (active) { setAvailable(isAvailable); setAppAvailability(isAvailable) }
       })
       .catch(() => {})
     return () => { active = false }
@@ -64,7 +70,7 @@ function Footer() {
 }
 
 function Layout({ children }) {
-  return <><WelcomeSplash /><Header /><main>{children}</main><Footer /></>
+  return <><WelcomeSplash /><Header /><main>{children}</main><Footer /><Suspense fallback={null}><Chatbot /></Suspense></>
 }
 
 function WelcomeSplash() {
@@ -173,15 +179,6 @@ function AboutPage() {
     <section className="about-cta"><h2>There’s a place for you<br />in this <em>harvest.</em></h2><a className="button button-dark" href="/contact">Get in touch <Arrow /></a></section>
   </>
 }
-
-const faqs = [
-  ['What is Harvico?', 'Harvico is an agricultural marketplace designed to connect farmers directly with buyers and wholesalers, making it easier to discover produce and build direct trading relationships.'],
-  ['Who can use the app?', 'Farmers can list their produce, while buyers and wholesalers can browse what is available and connect with the people growing it.'],
-  ['How do I get started?', 'Download the Harvico Android app when it becomes available, create an account, and follow the steps for your role. We’ll share the APK here as soon as it is ready.'],
-  ['Where is Harvico available?', 'Harvico is being built for Kenya, with local farmers, buyers, and wholesalers at the heart of the experience.'],
-  ['How can I get help with my account?', 'Email harvico.support@harvico.co.ke and include a short description of what you need help with. Please avoid sending passwords or verification codes.'],
-  ['How can I work with Harvico?', 'We welcome conversations with farmers, buyers, and partners who share our vision for a more connected food market. Reach us at info@harvico.co.ke.'],
-]
 
 function HelpPage() {
   const [open, setOpen] = useState(0)

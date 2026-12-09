@@ -57,3 +57,22 @@ The included `vercel.json` rewrites page requests to `index.html`, so direct vis
 - App support: [harvico.support@harvico.co.ke](mailto:harvico.support@harvico.co.ke)
 
 The contact form opens a prefilled email in the visitor’s email app; it does not send messages directly from the website.
+
+## Chatbot
+
+Mavuno is an offline, browser-only assistant for Harvico and Kenyan farming questions. The chatbot is lazy-loaded and does not send conversation text to a server. Session chat is kept in `sessionStorage`; unanswered and downvoted prompts are stored locally in `localStorage`.
+
+Files live in `src/chatbot/`:
+
+- `Chatbot.jsx` and `chatbot.css`: launcher, dialog, cards and responsive UI.
+- `knowledge.js`: Harvico facts, team, intents, safety TODOs and starter suggestions.
+- `engine.js` and `nlp.js`: intent matching, Swahili/Sheng normalization, agriculture answers and safety handling.
+- `agri/`: crop, pest, practice, livestock, glossary and pesticide safety modules.
+- `siteContent.js`: FAQs shared by the Help page and Mavuno.
+- `intent-tests.mjs`: question-to-intent checks, including more than 40 agriculture prompts.
+
+To add or edit an intent, add an entry to `intents` in `knowledge.js` with a unique `id`, example `patterns`, useful `keywords`, a concise `text` answer and optional `follow`, `links`, `contact`, `founderCards` or `handoff` fields. Use structured data for links and cards; do not put HTML in answer text. For FAQs, update `siteContent.js` so the page and chatbot stay in sync.
+
+The team names and roles in `knowledge.js` come from the confirmed team addendum. To change which personal team contact details appear in founder cards, set `facts.settings.showFounderPersonalContacts` to `false`; the cards then show only company contacts. Do not add unconfirmed bios or titles. Fees, payments, delivery, support hours, social links and legal page details remain marked as TODOs and are handed off rather than guessed.
+
+Run `npm run test:chatbot` to print intent accuracy and any misses. In development, `window.__hvChatMisses()` prints locally saved unanswered and downvoted prompts, and the console lists unfilled knowledge TODOs.

@@ -1,0 +1,56 @@
+import { normalize } from '../nlp.js'
+
+const definitions = [
+  ['fall-armyworm', ['fall armyworm', 'holes in maize leaves', 'sawdust in whorl', 'maize holes and sawdust', 'holes and sawdust'], ['maize'], 'Ragged holes and fresh frass in the maize whorl can be consistent with fall armyworm.', ['Scout plants early and often.', 'Remove egg masses or larvae where practical.', 'Encourage natural enemies and use tolerant varieties where available.', 'If needed, seek local advice on targeted registered options.']],
+  ['stalk-borer', ['stalk borer', 'dead heart maize'], ['maize'], 'Dead hearts or tunnelling may be consistent with stalk borers.', ['Plant on time and destroy crop residues appropriately.', 'Scout young crops and remove badly affected plants.', 'Ask an extension officer about locally suitable control.']],
+  ['maize-lethal-necrosis', ['maize lethal necrosis', 'mln', 'maize yellowing'], ['maize'], 'Yellowing and stunting can have several causes, including maize lethal necrosis.', ['Use certified seed.', 'Rotate crops and control volunteer maize.', 'Seek prompt county extension advice for suspected MLN.']],
+  ['striga', ['striga', 'witchweed'], ['maize'], 'Striga is a parasitic weed that can weaken cereal crops.', ['Rotate with suitable legumes.', 'Use clean seed and improve soil fertility based on a test.', 'Ask local extension about integrated control.']],
+  ['maize-streak-virus', ['maize streak', 'streak virus'], ['maize'], 'Streaking on maize leaves may be consistent with maize streak virus.', ['Use locally recommended resistant varieties.', 'Plant on time and remove volunteer maize.', 'Ask extension for confirmation.']],
+  ['bean-fly', ['bean fly', 'bean stem maggot'], ['beans'], 'Wilting seedlings and stem damage may be consistent with bean fly.', ['Plant healthy seed early in reliable rains.', 'Rotate and keep fields clean.', 'Seek local advice if seedlings keep dying.']],
+  ['bean-rust', ['bean rust', 'orange spots beans'], ['beans'], 'Orange powdery spots can be consistent with bean rust.', ['Use clean seed and rotate crops.', 'Avoid dense, persistently wet foliage.', 'Ask extension about locally suitable management.']],
+  ['anthracnose', ['anthracnose', 'sunken spots pods'], ['beans'], 'Sunken dark lesions on pods or leaves may be consistent with anthracnose.', ['Use clean certified seed.', 'Rotate and remove infected residue.', 'Ask extension for diagnosis.']],
+  ['tomato-late-blight', ['tomato late blight', 'dark patches white mould tomato'], ['tomatoes'], 'Dark, spreading patches with pale growth in damp weather may be consistent with late blight.', ['Improve airflow and avoid prolonged leaf wetness.', 'Remove affected material safely.', 'Seek quick local advice because disease can spread fast.']],
+  ['tomato-early-blight', ['tomato early blight', 'target spots tomato'], ['tomatoes'], 'Target-like brown leaf spots may be consistent with early blight.', ['Rotate crops and remove infected leaves.', 'Mulch to reduce soil splash.', 'Ask extension about management.']],
+  ['bacterial-wilt', ['bacterial wilt', 'tomato wilting', 'potato wilt'], ['tomatoes', 'Irish potatoes'], 'Sudden wilting can have several causes, including bacterial wilt.', ['Avoid moving contaminated soil or tools.', 'Remove badly affected plants carefully.', 'Seek extension confirmation before replanting.']],
+  ['tuta-absoluta', ['tuta absoluta', 'tomato fruit tunnels', 'tomato leaf mines', 'tomato leaves have tunnels', 'tomato leaves tunnels'], ['tomatoes'], 'Leaf mines and fruit tunnels may be consistent with Tuta absoluta.', ['Scout frequently and remove infested fruit and leaves.', 'Use pheromone monitoring where available.', 'Ask extension about integrated control.']],
+  ['whiteflies', ['whiteflies', 'white fly'], ['tomatoes'], 'Small white insects flying from leaves may be whiteflies.', ['Check leaf undersides.', 'Use clean seedlings and remove weeds that host pests.', 'Encourage natural enemies and seek local advice.']],
+  ['aphids', ['aphids', 'green insects curling leaves'], ['beans', 'kale', 'cabbage'], 'Clusters of soft-bodied insects and curled leaves may be aphids.', ['Inspect new growth and remove small colonies where practical.', 'Protect beneficial insects.', 'Seek advice before using any pesticide.']],
+  ['thrips', ['thrips', 'silvery onion leaves'], ['onions'], 'Silvery streaking and tiny insects may be thrips.', ['Scout young leaves regularly.', 'Manage weeds and crop residues.', 'Ask extension about integrated options.']],
+  ['red-spider-mites', ['red spider mites', 'fine webbing leaves'], ['tomatoes', 'beans'], 'Fine webbing and stippled leaves in hot, dry conditions may indicate spider mites.', ['Check leaf undersides.', 'Reduce dust and plant stress where possible.', 'Protect predatory mites and seek local advice.']],
+  ['diamondback-moth', ['diamondback moth', 'holes in cabbage', 'cabbage leaves have holes'], ['cabbage', 'kale'], 'Small holes and green caterpillars may be diamondback moth.', ['Scout regularly and use crop rotation.', 'Use nets or biological options where suitable.', 'Seek extension advice on resistance management.']],
+  ['cutworms', ['cutworms', 'seedlings cut at soil'], ['maize', 'tomatoes', 'kale'], 'Seedlings cut near soil level may be cutworm damage.', ['Clear weeds before planting.', 'Inspect soil near damaged seedlings.', 'Ask extension about safe local control.']],
+  ['black-rot', ['black rot cabbage', 'v-shaped yellow lesions'], ['cabbage', 'kale'], 'V-shaped yellow lesions may be consistent with black rot.', ['Use clean seed and seedlings.', 'Rotate with non-brassicas.', 'Avoid working crops when wet and seek extension advice.']],
+  ['potato-late-blight', ['potato late blight', 'dark patches white mould potato'], ['Irish potatoes'], 'Dark leaf patches with pale growth in cool, wet weather may be late blight.', ['Use clean seed tubers.', 'Scout often and remove affected plants safely.', 'Seek prompt local guidance.']],
+  ['banana-bxw', ['banana xanthomonas', 'bxw', 'banana fruit ripens unevenly', 'banana leaves turn yellow'], ['bananas'], 'Yellowing, premature uneven ripening or bacterial ooze can be consistent with Banana Xanthomonas Wilt.', ['Disinfect tools between plants.', 'Remove infected plants following local guidance.', 'Contact county extension promptly.']],
+  ['panama-disease', ['panama disease', 'banana fusarium wilt'], ['bananas'], 'Yellowing and wilting can have several causes, including Fusarium wilt.', ['Avoid moving soil or planting material from affected fields.', 'Use clean planting material.', 'Ask extension for confirmation.']],
+  ['banana-weevil', ['banana weevil', 'banana corm holes'], ['bananas'], 'Corm tunnelling and weak plants may indicate banana weevil.', ['Use clean planting material.', 'Remove old residues and inspect mats.', 'Ask extension about local management.']],
+  ['coffee-leaf-rust', ['coffee leaf rust', 'orange powder coffee'], ['coffee'], 'Orange powdery patches under coffee leaves may be leaf rust.', ['Prune for airflow as locally advised.', 'Remove severely affected material appropriately.', 'Consult cooperative or extension guidance.']],
+  ['coffee-berry-disease', ['coffee berry disease', 'dark coffee berry lesions'], ['coffee'], 'Dark sunken berry lesions may be consistent with coffee berry disease.', ['Harvest and remove affected berries as advised.', 'Maintain field sanitation.', 'Consult local coffee extension or cooperative.']],
+  ['cassava-mosaic', ['cassava mosaic', 'mosaic cassava leaves'], ['cassava'], 'Mottled leaves and stunting may indicate cassava mosaic disease.', ['Use clean, resistant planting material.', 'Remove infected plants as advised.', 'Seek county extension guidance.']],
+  ['cassava-brown-streak', ['cassava brown streak', 'brown streak cassava roots'], ['cassava'], 'Root necrosis or leaf symptoms may indicate cassava brown streak disease.', ['Use clean planting cuttings.', 'Avoid moving material from affected fields.', 'Contact extension for confirmation.']],
+  ['fruit-flies', ['fruit flies', 'mango fruit fly', 'worms in fruit'], ['mango', 'passion fruit'], 'Soft spots and larvae in fruit may be fruit-fly damage.', ['Collect and safely dispose of fallen infested fruit.', 'Harvest on time and use traps where recommended.', 'Ask extension about local integrated control.']],
+  ['powdery-mildew', ['powdery mildew', 'white powder leaves'], ['mango', 'cucumber'], 'White powdery growth can be consistent with powdery mildew.', ['Improve airflow and avoid excess canopy density.', 'Remove badly affected leaves.', 'Seek local advice for crop-specific management.']],
+  ['downy-mildew', ['downy mildew', 'yellow patches grey underside'], ['onions', 'cucumber'], 'Yellow patches with grey growth underneath in damp weather may be downy mildew.', ['Improve airflow and drainage.', 'Avoid prolonged leaf wetness.', 'Ask extension for locally suitable advice.']],
+  ['blossom-end-rot', ['blossom end rot', 'tomatoes rotting at bottom', 'nyanya zangu zinaoza upande wa chini', 'tomatoes rotting at the bottom', 'tomatoes rot bottom'], ['tomatoes'], 'Dark, sunken fruit ends may be blossom-end rot, often associated with uneven water supply and calcium movement; it is not necessarily an infection.', ['Keep watering as even as possible.', 'Mulch to steady soil moisture.', 'Avoid excess nitrogen and check soil conditions.', 'Ask extension to confirm if symptoms continue.']],
+  ['nutrient-disorder', ['yellow leaves', 'purple leaves', 'leaf scorch'], ['maize', 'tomatoes', 'beans'], 'Yellowing, purpling or leaf scorch can have several causes, including nutrient imbalance, pests or water stress.', ['Check soil moisture and roots.', 'Use a soil test before buying fertiliser.', 'Ask an extension officer to inspect the crop.']],
+]
+
+export const problems = definitions.map(([id, names, affects, likelyCause, ipm]) => ({ id, names, affects, symptoms: names, causes: likelyCause, ipm, whenToGetHelp: 'Ask your county agricultural extension officer or local agrovet to confirm the cause.' }))
+
+export function findProblems(message) {
+  const text = normalize(message)
+  const matches = problems.map((problem) => {
+    const matched = problem.names.map(normalize).concat(problem.symptoms.map(normalize)).map((term) => {
+      const words = term.split(/\s+/).filter((word) => word.length > 3)
+      return { exact: text.includes(term), count: words.filter((word) => text.includes(word)).length, total: words.length }
+    }).sort((a, b) => Number(b.exact) - Number(a.exact) || b.count - a.count)[0]
+    const hasCrop = problem.affects.some((crop) => text.includes(normalize(crop)) || normalize(crop).split(' ').some((word) => word.length > 4 && text.includes(word)))
+    const qualifies = matched.exact || (matched.total > 2 && matched.count >= matched.total - 1)
+    return { problem, qualifies, score: matched.count + (hasCrop ? 2 : 0), matched: matched.count }
+  }).filter((item) => item.qualifies).sort((a, b) => b.score - a.score)
+  const cropMatches = matches.filter((item) => item.problem.affects.some((crop) => {
+    const normalized = normalize(crop)
+    return text.includes(normalized) || normalized.split(' ').some((word) => word.length > 4 && text.includes(word))
+  }))
+  return (cropMatches.length ? cropMatches : matches).slice(0, 2).map((item) => item.problem)
+}
