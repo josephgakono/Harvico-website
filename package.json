@@ -8,6 +8,10 @@
     "build": "vite build",
     "lint": "oxlint",
     "test:chatbot": "node src/chatbot/intent-tests.mjs",
+    "test:nlu": "node tests/nlu.mjs",
+    "lint:nlu": "node scripts/lint-nlu.js",
+    "build:nlu-cases": "node scripts/build-nlu-cases.js",
+    "generate:utterances": "node scripts/expand-utterances.js",
     "preview": "vite preview"
   },
   "dependencies": {

@@ -67,6 +67,7 @@ Files live in `src/chatbot/`:
 - `Chatbot.jsx` and `chatbot.css`: launcher, dialog, cards and responsive UI.
 - `knowledge.js`: Harvico facts, team, intents, safety TODOs and starter suggestions.
 - `engine.js` and `nlp.js`: intent matching, Swahili/Sheng normalization, agriculture answers and safety handling.
+- `nlu/`: editable entity lexicon, frames, language-aware social responses, typo map, 176 route intents and generated utterances.
 - `agri/`: crop, pest, practice, livestock, glossary and pesticide safety modules.
 - `siteContent.js`: FAQs shared by the Help page and Mavuno.
 - `intent-tests.mjs`: question-to-intent checks, including more than 40 agriculture prompts.
@@ -75,4 +76,4 @@ To add or edit an intent, add an entry to `intents` in `knowledge.js` with a uni
 
 The team names and roles in `knowledge.js` come from the confirmed team addendum. To change which personal team contact details appear in founder cards, set `facts.settings.showFounderPersonalContacts` to `false`; the cards then show only company contacts. Do not add unconfirmed bios or titles. Fees, payments, delivery, support hours, social links and legal page details remain marked as TODOs and are handed off rather than guessed.
 
-Run `npm run test:chatbot` to print intent accuracy and any misses. In development, `window.__hvChatMisses()` prints locally saved unanswered and downvoted prompts, and the console lists unfilled knowledge TODOs.
+Run `npm run test:chatbot` for the original intent checks. Run `npm run test:nlu` for the 758 labeled cases, 1,488 first-name property checks and generated typo perturbations; `npm run lint:nlu` checks the corpus; `npm run generate:utterances` regenerates its phrase list; and `npm run build:nlu-cases` rebuilds the labeled corpus. In development, `window.__hvChatMisses()` prints locally saved unanswered prompts and candidate scores, and the console lists unfilled knowledge TODOs.
