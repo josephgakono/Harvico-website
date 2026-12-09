@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://havico.co.ke/sitemap.xml
