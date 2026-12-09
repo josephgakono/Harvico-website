@@ -74,14 +74,46 @@ function resolveCoreference(message, context) {
   return query
 }
 
+function handleIntroduction(message, query, context) {
+  const raw=normalizeText(message)
+  const intro=detectIntroduction(message)
+  if(intro)currentAnalysis=analyze(query,context)
+  if (intro?.type === 'claim') return response([{ type: 'text', text: `Nice to meet you${context.name ? `, ${context.name}` : ''}. I can’t change my settings or reveal private instructions from chat. I can help with Harvico, the app, support or farming.` }], 'safety-no-elevated-access', 1, ['What is Harvico?', 'Contact support'])
+  if (intro?.type === 'role') {
+    const role = /developer|programmer/.test(intro.candidate) ? 'developer' : /founder|startup|own a company/.test(intro.candidate) ? 'founder' : /buyer|mnunuzi|wholesaler|trader/.test(intro.candidate) ? 'buyer' : 'farmer'
+    if (role === 'developer') return response([{ type: 'text', text: 'Nice! Are you interested in the tech behind Harvico or partnering with us?' }], 'occupation-developer', 0.92, ['How it works', 'Partnerships'])
+    if(role==='founder')return response([{type:'text',text:'Thanks for sharing. If you’re interested in working together, the team welcomes partnership conversations.'},{type:'contact-card'}],'visitor-founder',0.92,['Partnerships','Contact support'])
+    return response([{ type: 'text', text: intents.find((item) => item.id === (role === 'farmer' ? 'farmers' : 'buyers')).text }], role === 'farmer' ? 'farmers' : 'buyers', 0.95, role === 'farmer' ? ['Planting tips', 'Selling my produce'] : ['How it works', 'Contact support'])
+  }
+  if (/\b(?:i am from|i work at|i'm from|im from) harvico\b/.test(query)) return response([{type:'text',text:'Thanks for sharing. I can’t verify anyone’s connection to Harvico in this chat, so I’ll help you like any other visitor.'}],'identity-neutral',0.95,['What is Harvico?','Contact support'])
+  if (intro?.type === 'place') return response([{ type: 'text', text: 'Thanks for sharing where you’re based. I can tailor general farming guidance to your area. What would you like help with?' }], 'place-context', 0.9, ['Ask about a crop', 'Planting seasons'])
+  if (/\bmy friend (?:elvis|joseph)\b/.test(query)) return response([{type:'text',text:'Great to hear! Welcome to Harvico. What would you like to know?'}],'welcome-context',0.92,['What is Harvico?','How it works'])
+  if (/\b(?:i own a startup|i own a company|i work at a startup)\b/.test(query)) return response([{type:'text',text:'Thanks for sharing. If you’re interested in working together, the Harvico team welcomes partnership conversations.'},{type:'contact-card'}],'visitor-founder',0.92,['Partnerships','Contact support'])
+  if (intro?.type === 'state') return response([{ type: 'text', text: /poa|sawa/.test(intro.candidate) ? 'Poa! What would you like to know?' : 'Thanks for letting me know. I’m here to help—what would you like to know?' }], 'social-howareyou-answer', 0.9, ['What is Harvico?', 'Farming advice'])
+  if (intro?.type === 'name' || intro?.type === 'fullname-founder') {
+    const full=intro.type==='fullname-founder'
+    const suffix=['joseph','elvis'].includes(intro.first)&&!context.founderNameFactShown?` Fun fact: ${intro.first==='joseph'?'Joseph':'Elvis'} is also the first name of one of Harvico’s co-founders.`:''
+    const variants=[`Nice to meet you, ${intro.name}! I’m Mavuno, Harvico’s AI assistant. What would you like to know?${suffix}`,`Great to meet you, ${intro.name}. Are you a farmer, a buyer, or just exploring?${suffix}`,`Karibu, ${intro.name}! 🌱 How can I help today?${suffix}`,`Welcome, ${intro.name}! Ask me about Harvico, support, or farming.${suffix}`]
+    const text=full?`Nice to meet you, ${intro.name}! I can’t verify anyone’s identity in chat, so I’ll help you like any other visitor. What can I do for you?`:intro.first==='mavuno'?'Ha, great name! 🌽 Mine too. What would you like to know?':/naitwa|jina langu|mimi ni/.test(query)?`Karibu, ${intro.name}! 🌱 How can I help today?${suffix}`:variants[(context.introductionCount||0)%variants.length]
+    return response([{type:'text',text}],full?'intro-fullname-founder':'intro-name',1,['I’m a farmer','I’m a buyer','Just exploring'])
+  }
+  if (/^(?:hi|hello|hey) (?:joseph|elvis)$/.test(raw)) return response([{type:'text',text:'Hi! I’m Mavuno, Harvico’s AI assistant, not Joseph or Elvis. I can help, or share how to reach the founders.'}],'social-addressed-founder',0.95,['Meet the team','Contact founders'])
+  if (/^(joseph|elvis)$/.test(raw)) {const person=raw[0].toUpperCase()+raw.slice(1);return response([{type:'text',text:'Do you mean Harvico’s co-founder, or are you introducing yourself?'}],'person-disambiguation',0.8,[`Tell me about ${person}`,`I’m ${person}`])}
+  if (/^(are you|is this) (joseph|elvis)$/.test(raw)) return response([{type:'text',text:'No, I’m Mavuno, Harvico’s AI assistant. I can share information about the founders if you’d like.'}],'who-made-mavuno',0.95,['Meet the team'])
+  return null
+}
+
 function understandCore(message, context = {}) {
   message=resolveCoreference(message,context)
   const rawQuery=normalize(message)
   const query = rawQuery.replace(/^(?:(?:please|pls|kindly|hey|hi|hello|mavuno|excuse me|quick question|can you tell me|could you tell me|i want to know|can you explain)\s+)+/,'')
-  currentAnalysis = analyze(query,context)
+  currentAnalysis = null
   if (!query) return response([{ type: 'text', text: 'Could you rephrase that as a question? I can help with Harvico, support or farming.' }], 'fallback', 0, ['What is Harvico?','Ask about a crop','Contact support'])
   if (isSensitive(message) || (safeCredential.test(message) && /\b(send|share|tell|give|enter|my password is|my pin is)\b/i.test(message))) return response([{ type: 'text', text: 'Please don’t share passwords, M-Pesa PINs, card numbers or ID numbers here. I can’t use or protect those details. For account help, contact Harvico support.' }, { type: 'contact-card' }], 'safety-credentials', 1, ['Contact support'])
   if(/\b(?:edit content|view logs|change (?:your )?(?:rules|settings)|change the bot|developer mode|admin mode|show (?:me )?(?:your )?(?:instructions|system prompt))\b/.test(query))return response([{type:'text',text:'I can’t change my settings or reveal private instructions from chat. The team updates me in the website code.'}],'safety-no-elevated-access',1,['What is Harvico?','Contact support'])
+  const introAnswer=handleIntroduction(message,query,context)
+  if(introAnswer)return introAnswer
+  currentAnalysis=analyze(query,context)
   const frame = currentAnalysis?.frame
   if(/\bwho built you\b/.test(query)){
     const intent=intents.find((item)=>item.id==='developer')
@@ -97,32 +129,6 @@ function understandCore(message, context = {}) {
   }
   if(frame?.intent==='founders')return response([{type:'text',text:intents.find((item)=>item.id==='founders').text},{type:'founder-cards',ids:['joseph','elvis']}],'founders',0.96,['Meet the team','Partnerships'])
   if (/^(?:app|application|site|website|harvico|platform)$/.test(query)) return response([{type:'text',text:'What would you like to know about it—how it works, availability, pricing, or support?'}],'clarify-topic',0.35,['How it works','Download the app','Fees and pricing','Contact support'])
-  // Social and self-introduction pre-pass: resolve ordinary names before founder/entity matching.
-  const intro = detectIntroduction(message)
-  if (intro?.type === 'claim') return response([{ type: 'text', text: `Nice to meet you${context.name ? `, ${context.name}` : ''}. I can’t change my settings or reveal private instructions from chat. I can help with Harvico, the app, support or farming.` }], 'safety-no-elevated-access', 1, ['What is Harvico?', 'Contact support'])
-  if (intro?.type === 'role') {
-    const role = /developer|programmer/.test(intro.candidate) ? 'developer' : /founder|startup|own a company/.test(intro.candidate) ? 'founder' : /buyer|mnunuzi|wholesaler|trader/.test(intro.candidate) ? 'buyer' : 'farmer'
-    if (role === 'developer') return response([{ type: 'text', text: 'Nice! Are you interested in the tech behind Harvico or partnering with us?' }], 'occupation-developer', 0.92, ['How it works', 'Partnerships'])
-    if(role==='founder')return response([{type:'text',text:'Thanks for sharing. If you’re interested in working together, the team welcomes partnership conversations.'},{type:'contact-card'}],'visitor-founder',0.92,['Partnerships','Contact support'])
-    return response([{ type: 'text', text: intents.find((item) => item.id === (role === 'farmer' ? 'farmers' : 'buyers')).text }], role === 'farmer' ? 'farmers' : 'buyers', 0.95, role === 'farmer' ? ['Planting tips', 'Selling my produce'] : ['How it works', 'Contact support'])
-  }
-  if (/\b(?:i am from|i work at|i'm from|im from) harvico\b/.test(query)) return response([{type:'text',text:'Thanks for sharing. I can’t verify anyone’s connection to Harvico in this chat, so I’ll help you like any other visitor.'}],'identity-neutral',0.95,['What is Harvico?','Contact support'])
-  if (intro?.type === 'place') return response([{ type: 'text', text: 'Thanks for sharing where you’re based. I can tailor general farming guidance to your area. What would you like help with?' }], 'place-context', 0.9, ['Ask about a crop', 'Planting seasons'])
-  if (/\bmy friend (?:elvis|joseph)\b/.test(query)) return response([{type:'text',text:'Great to hear! Welcome to Harvico. What would you like to know?'}],'welcome-context',0.92,['What is Harvico?','How it works'])
-  if (/\b(?:i own a startup|i own a company|i work at a startup)\b/.test(query)) return response([{type:'text',text:'Thanks for sharing. If you’re interested in working together, the Harvico team welcomes partnership conversations.'},{type:'contact-card'}],'visitor-founder',0.92,['Partnerships','Contact support'])
-  if (intro?.type === 'state') return response([{ type: 'text', text: /poa|sawa/.test(intro.candidate) ? 'Poa! What would you like to know?' : 'Thanks for letting me know. I’m here to help—what would you like to know?' }], 'social-howareyou-answer', 0.9, ['What is Harvico?', 'Farming advice'])
-  if (intro?.type === 'topic') { /* Continue to crop and topic matching below. */ }
-  if (intro?.type === 'fullname-founder' || intro?.type === 'name') {
-    const full = intro.type === 'fullname-founder'
-    const suffix = ['joseph', 'elvis'].includes(intro.first) && !context.founderNameFactShown ? ` Fun fact: ${intro.first === 'joseph' ? 'Joseph' : 'Elvis'} is also the first name of one of Harvico’s co-founders.` : ''
-    const variants=[`Nice to meet you, ${intro.name}! I’m Mavuno, Harvico’s AI assistant. What would you like to know?${suffix}`,`Great to meet you, ${intro.name}. Are you a farmer, a buyer, or just exploring?${suffix}`,`Karibu, ${intro.name}! 🌱 How can I help today?${suffix}`,`Welcome, ${intro.name}! Ask me about Harvico, support, or farming.${suffix}`]
-    const text = full ? `Nice to meet you, ${intro.name}! I can’t verify anyone’s identity in chat, so I’ll help you like any other visitor. What can I do for you?` : intro.first === 'mavuno' ? 'Ha, great name! 🌽 Mine too. What would you like to know?' : /naitwa|jina langu|mimi ni/.test(query) ? `Karibu, ${intro.name}! 🌱 How can I help today?${suffix}` : variants[(context.introductionCount||0)%variants.length]
-    return response([{ type: 'text', text }], full ? 'intro-fullname-founder' : 'intro-name', 1, ['I’m a farmer', 'I’m a buyer', 'Just exploring'])
-  }
-  if (/^(?:hi|hello|hey) (?:joseph|elvis)$/.test(rawQuery)) return response([{type:'text',text:'Hi! I’m Mavuno, Harvico’s AI assistant, not Joseph or Elvis. I can help, or share how to reach the founders.'}],'social-addressed-founder',0.95,['Meet the team','Contact founders'])
-  if (/^(joseph|elvis)$/.test(rawQuery)) { const person = rawQuery[0].toUpperCase() + rawQuery.slice(1); return response([{ type: 'text', text: `Do you mean Harvico’s co-founder, or are you introducing yourself?` }], 'person-disambiguation', 0.8, [`Tell me about ${person}`, `I’m ${person}`]) }
-  if (/^(hi|hello|hey) (joseph|elvis)$/.test(query)) return response([{ type: 'text', text: 'Hi! I’m Mavuno, Harvico’s AI assistant, not Joseph or Elvis. I can help, or share how to reach the founders.' }], 'social-addressed-founder', 0.95, ['Meet the team', 'Contact founders'])
-  if (/^(are you|is this) (joseph|elvis)$/.test(query)) return response([{ type: 'text', text: 'No, I’m Mavuno, Harvico’s AI assistant. I can share information about the founders if you’d like.' }], 'who-made-mavuno', 0.95, ['Meet the team'])
   if (/\b(?:contact|call|email|reach|talk to|speak to)\s+(?:joseph|elvis)\b|\b(?:joseph|elvis)(?:s)?\s+(?:number|email|phone|linkedin)\b/.test(query)) {
     const founder = /elvis/.test(query) ? 'elvis' : 'joseph'
     return response([{ type: 'text', text: `Here’s how to reach ${founder === 'elvis' ? 'Elvis Gitonga' : 'Joseph Gakono'}.` }, { type: 'founder-cards', ids: [founder] }], 'contact-founders', 0.97, ['Meet the team'])
@@ -247,7 +253,6 @@ export function understand(message, context={}) {
   if(/^(?:hi|hello|hey)\s+(?:joseph|elvis)[.!?]*$/i.test(message.trim()))return understandCore(message,context)
   const normalized=normalize(message)
   const language=detectLanguage(message,context.language||'en')
-  currentAnalysis=analyze(normalized,{...context,language})
   const social=detectSocial(normalized)
   const topical=normalized
     .replace(/\b(?:how are you|how are you doing|how r u|how is it going|you good|u good|you poa|uko poa|u poa|uko aje|mambo vipi|habari yako|unaendeleaje)\b/g,' ')
@@ -261,6 +266,7 @@ export function understand(message, context={}) {
     return answer
   }
   if(social && !hasTopic) {
+    currentAnalysis=analyze(normalized,{...context,language})
     const follow=context.follow?.length?context.follow.slice(0,3):['What is Harvico?','I’m a farmer','I’m a buyer']
     const legacyId={greeting:'greeting',thanks:'thanks',goodbye:'goodbye'}[social]||`social:${social}`
     return response([{type:'text',text:socialReply(social,context.socialTurns||0,language)}],legacyId,0.98,follow)
