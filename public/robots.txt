@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://havico.co.ke/sitemap.xml
+Sitemap: https://harvico.co.ke/sitemap.xml
