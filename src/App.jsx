@@ -243,7 +243,9 @@ function App() {
   const path = window.location.pathname.replace(/\/$/, '') || '/'
   const Page = pages[path] || HomePage
   useEffect(() => {
-    const pageName = path === '/' ? 'Home' : `${path.slice(1).replace(/\b\w/g, (letter) => letter.toUpperCase())} | Harvico`
+    const pageName = path === '/'
+      ? 'Harvico Kenya — Good food. Fairer journeys.'
+      : `${path.slice(1).replace(/\b\w/g, (letter) => letter.toUpperCase())} | Harvico Kenya — Good food. Fairer journeys.`
     document.title = pageName
   }, [path])
   return <Layout><Page /></Layout>
